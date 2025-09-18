@@ -1,0 +1,168 @@
+#!/bin/bash
+
+# ===============================
+# OLS CONF - Atalhos rápidos
+# ===============================
+if [[ "$1" == "edit" ]]; then
+    sudo nano /usr/local/bin/olsconf
+    exit 0
+fi
+
+if [[ "$1" == "update" ]]; then
+    # Limpar o ficheiro
+    echo -n "" | sudo tee /usr/local/bin/olsconf >/dev/null
+    echo "✅ O ficheiro OLS CONF foi limpo. Abrindo nano para editar..."
+    sudo nano /usr/local/bin/olsconf
+    exit 0
+fi
+
+# ===============================
+# Cores
+# ===============================
+GREEN="\e[32m"
+RED="\e[31m"
+YELLOW="\e[33m"
+BLUE="\e[34m"
+RESET="\e[0m"
+
+# ===============================
+# Função: Dashboard Inicial
+# ===============================
+function show_dashboard() {
+    clear
+    echo -e "${BLUE}===== OLS CONF DASHBOARD =====${RESET}\n"
+
+    # OpenLiteSpeed status
+    if systemctl is-active --quiet lsws; then
+        echo -e "OpenLiteSpeed: ${GREEN}✅ running${RESET}"
+    else
+        echo -e "OpenLiteSpeed: ${RED}❌ not running${RESET}"
+    fi
+
+    # CrowdSec status
+    if systemctl is-active --quiet crowdsec; then
+        echo -e "CrowdSec: ${GREEN}✅ running${RESET}"
+    else
+        echo -e "CrowdSec: ${RED}❌ not running${RESET}"
+    fi
+
+    # CrowdSec Firewall Bouncer
+    if systemctl is-active --quiet crowdsec-firewall-bouncer; then
+        echo -e "CrowdSec Firewall Bouncer: ${GREEN}✅ running${RESET}"
+    else
+        echo -e "CrowdSec Firewall Bouncer: ${RED}❌ not running${RESET}"
+    fi
+
+    # Cloudflared status
+    if systemctl is-active --quiet cloudflared; then
+        echo -e "Cloudflared: ${GREEN}✅ running${RESET}"
+    else
+        echo -e "Cloudflared: ${RED}❌ not running${RESET}"
+    fi
+
+    echo -e "\nPressiona Enter para continuar para o menu..."
+    read -r
+}
+
+# ===============================
+# Menu Principal
+# ===============================
+function main_menu() {
+    while true; do
+        clear
+        echo -e "${BLUE}===== OLS CONF MENU =====${RESET}"
+        echo -e "1) OpenLiteSpeed Status"
+        echo -e "2) CrowdSec Status"
+        echo -e "3) CrowdSec Metrics"
+        echo -e "4) CrowdSec Restart"
+        echo -e "5) Cloudflared Status"
+        echo -e "6) Cloudflared Restart"
+        echo -e "------------------------------"
+        echo -e "${YELLOW}Setup Steps:${RESET}"
+        echo -e "7) OpenLiteSpeed - Admin Config"
+        echo -e "8) Cloudflared Config"
+        echo -e "------------------------------"
+        echo -e "9) Sair"
+        echo
+
+        read -p "Escolhe uma opção [1-9]: " choice
+
+        case $choice in
+            1)
+                echo -e "\n${YELLOW}Estado do OpenLiteSpeed:${RESET}"
+                if systemctl is-active --quiet lsws; then
+                    echo -e "${GREEN}✅ OpenLiteSpeed running${RESET}"
+                else
+                    echo -e "${RED}❌ OpenLiteSpeed not running${RESET}"
+                fi
+                read -p "Pressiona Enter para voltar ao menu..."
+                ;;
+            2)
+                echo -e "\n${YELLOW}Estado do CrowdSec:${RESET}"
+                if systemctl is-active --quiet crowdsec; then
+                    echo -e "${GREEN}✅ CrowdSec running${RESET}"
+                else
+                    echo -e "${RED}❌ CrowdSec not running${RESET}"
+                fi
+
+                if systemctl is-active --quiet crowdsec-firewall-bouncer; then
+                    echo -e "${GREEN}✅ CrowdSec Firewall Bouncer running${RESET}"
+                else
+                    echo -e "${RED}❌ CrowdSec Firewall Bouncer not running${RESET}"
+                fi
+
+                echo -e "\n${YELLOW}Lista de decisões (cscli):${RESET}"
+                cscli decisions list
+                read -p "Pressiona Enter para voltar ao menu..."
+                ;;
+            3)
+                echo -e "\n${YELLOW}CrowdSec Metrics:${RESET}"
+                cscli metrics
+                read -p "Pressiona Enter para voltar ao menu..."
+                ;;
+            4)
+                echo -e "\n${YELLOW}Reiniciando CrowdSec...${RESET}"
+                sudo systemctl restart crowdsec
+                echo -e "${GREEN}✅ CrowdSec reiniciado${RESET}"
+                read -p "Pressiona Enter para voltar ao menu..."
+                ;;
+            5)
+                echo -e "\n${YELLOW}Estado do Cloudflared:${RESET}"
+                if systemctl is-active --quiet cloudflared; then
+                    echo -e "${GREEN}✅ Cloudflared running${RESET}"
+                else
+                    echo -e "${RED}❌ Cloudflared not running${RESET}"
+                fi
+                read -p "Pressiona Enter para voltar ao menu..."
+                ;;
+            6)
+                echo -e "\n${YELLOW}Reiniciando Cloudflared...${RESET}"
+                sudo service cloudflared restart
+                echo -e "${GREEN}✅ Cloudflared reiniciado${RESET}"
+                read -p "Pressiona Enter para voltar ao menu..."
+                ;;
+            7)
+                echo -e "\n${YELLOW}Abrindo configuração do OpenLiteSpeed Admin:${RESET}"
+                sudo nano /usr/local/lsws/admin/conf/admin_config.conf
+                ;;
+            8)
+                echo -e "\n${YELLOW}Abrindo configuração do Cloudflared:${RESET}"
+                sudo nano /etc/cloudflared/config.yml
+                ;;
+            9)
+                echo -e "${BLUE}Obrigado por usar OLS CONF!${RESET}"
+                exit 0
+                ;;
+            *)
+                echo -e "${RED}Opção inválida!${RESET}"
+                read -p "Pressiona Enter para voltar ao menu..."
+                ;;
+        esac
+    done
+}
+
+# ===============================
+# Executar
+# ===============================
+show_dashboard
+main_menu
