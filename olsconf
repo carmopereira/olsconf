@@ -1,168 +1,163 @@
 #!/bin/bash
 
-# ===============================
-# OLS CONF - Atalhos rápidos
-# ===============================
-if [[ "$1" == "edit" ]]; then
-    sudo nano /usr/local/bin/olsconf
+# =========================
+# Atalhos rápidos
+# =========================
+if [[ $1 == "edit" ]]; then
+    sudo nano /usr/local/bin/olsconfig
+    exit 0
+elif [[ $1 == "update" ]]; then
+    sudo truncate -s 0 /usr/local/bin/olsconfig
+    sudo nano /usr/local/bin/olsconfig
+    exit 0
+elif [[ $1 == "resetpass" ]]; then
+    sudo /usr/local/lsws/admin/misc/admpass.sh
+    exit 0
+elif [[ $1 == "fwreset" ]]; then
+    sudo firewall-cmd --permanent --remove-rich-rule='rule family="ipv4" source address="127.0.0.1" port port="7080" protocol="tcp" accept'
+    sudo firewall-cmd --permanent --add-port=7080/tcp
+    sudo firewall-cmd --reload
+    echo "Firewall reset concluído: porta 7080 aberta para todos."
+    exit 0
+elif [[ $1 == "fwblock" ]]; then
+    sudo firewall-cmd --permanent --remove-port=7080/tcp
+    sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="127.0.0.1" port port="7080" protocol="tcp" accept'
+    sudo firewall-cmd --reload
+    echo "Firewall atualizado: porta 7080 bloqueada externamente, apenas localhost pode aceder."
+    exit 0
+elif [[ $1 == "fwstatus" ]]; then
+    sudo firewall-cmd --list-all
+    exit 0
+elif [[ $1 == "ips" ]]; then
+    echo "All IP addresses:"
+    hostname -I
+    curl -s ifconfig.me
     exit 0
 fi
 
-if [[ "$1" == "update" ]]; then
-    # Limpar o ficheiro
-    echo -n "" | sudo tee /usr/local/bin/olsconf >/dev/null
-    echo "✅ O ficheiro OLS CONF foi limpo. Abrindo nano para editar..."
-    sudo nano /usr/local/bin/olsconf
-    exit 0
-fi
-
-# ===============================
+# =========================
 # Cores
-# ===============================
-GREEN="\e[32m"
-RED="\e[31m"
-YELLOW="\e[33m"
-BLUE="\e[34m"
-RESET="\e[0m"
+# =========================
+RED=$(tput setaf 1)
+GREEN=$(tput setaf 2)
+YELLOW=$(tput setaf 3)
+CYAN=$(tput setaf 6)
+RESET=$(tput sgr0)
 
-# ===============================
-# Função: Dashboard Inicial
-# ===============================
-function show_dashboard() {
-    clear
-    echo -e "${BLUE}===== OLS CONF DASHBOARD =====${RESET}\n"
+# =========================
+# Dashboard inicial
+# =========================
+echo "${CYAN}========= OLS CONFIG DASHBOARD =========${RESET}"
 
-    # OpenLiteSpeed status
-    if systemctl is-active --quiet lsws; then
-        echo -e "OpenLiteSpeed: ${GREEN}✅ running${RESET}"
-    else
-        echo -e "OpenLiteSpeed: ${RED}❌ not running${RESET}"
-    fi
+# CrowdSec status
+if systemctl is-active --quiet crowdsec; then
+    echo "CrowdSec: ${GREEN}Ativo${RESET}"
+else
+    echo "CrowdSec: ${RED}Inativo${RESET}"
+fi
 
-    # CrowdSec status
-    if systemctl is-active --quiet crowdsec; then
-        echo -e "CrowdSec: ${GREEN}✅ running${RESET}"
-    else
-        echo -e "CrowdSec: ${RED}❌ not running${RESET}"
-    fi
+# OLS status
+if systemctl is-active --quiet lsws; then
+    echo "OpenLiteSpeed: ${GREEN}Ativo${RESET}"
+else
+    echo "OpenLiteSpeed: ${RED}Inativo${RESET}"
+fi
 
-    # CrowdSec Firewall Bouncer
-    if systemctl is-active --quiet crowdsec-firewall-bouncer; then
-        echo -e "CrowdSec Firewall Bouncer: ${GREEN}✅ running${RESET}"
-    else
-        echo -e "CrowdSec Firewall Bouncer: ${RED}❌ not running${RESET}"
-    fi
+# Cloudflared status
+if systemctl is-active --quiet cloudflared; then
+    echo "Cloudflared: ${GREEN}Ativo${RESET}"
+else
+    echo "Cloudflared: ${RED}Inativo${RESET}"
+fi
 
-    # Cloudflared status
-    if systemctl is-active --quiet cloudflared; then
-        echo -e "Cloudflared: ${GREEN}✅ running${RESET}"
-    else
-        echo -e "Cloudflared: ${RED}❌ not running${RESET}"
-    fi
+# Firewall check 7080
+if sudo firewall-cmd --list-all | grep -q "7080"; then
+    echo "Firewall (porta 7080): ${GREEN}Acessível${RESET}"
+else
+    echo "Firewall (porta 7080): ${RED}Bloqueada${RESET}"
+fi
 
-    echo -e "\nPressiona Enter para continuar para o menu..."
-    read -r
-}
+echo "======================================="
+echo ""
 
-# ===============================
-# Menu Principal
-# ===============================
-function main_menu() {
-    while true; do
-        clear
-        echo -e "${BLUE}===== OLS CONF MENU =====${RESET}"
-        echo -e "1) OpenLiteSpeed Status"
-        echo -e "2) CrowdSec Status"
-        echo -e "3) CrowdSec Metrics"
-        echo -e "4) CrowdSec Restart"
-        echo -e "5) Cloudflared Status"
-        echo -e "6) Cloudflared Restart"
-        echo -e "------------------------------"
-        echo -e "${YELLOW}Setup Steps:${RESET}"
-        echo -e "7) OpenLiteSpeed - Admin Config"
-        echo -e "8) Cloudflared Config"
-        echo -e "------------------------------"
-        echo -e "9) Sair"
-        echo
+# =========================
+# Menu principal
+# =========================
+while true; do
+    echo "${YELLOW}========= OLS CONFIG MENU =========${RESET}"
+    echo "1. CrowdSec - Status/Decisions"
+    echo "2. CrowdSec - Metrics"
+    echo "3. CrowdSec - Restart"
+    echo "4. OpenLiteSpeed - Status"
+    echo "5. OpenLiteSpeed - Restart"
+    echo "6. Cloudflared - Restart"
+    echo "7. Firewall Status"
+    echo "8. Show All IP's"
+    echo "--------- Setup Steps ---------"
+    echo "9. OpenLiteSpeed - Admin Config"
+    echo "10. Cloudflared Config"
+    echo "11. Firewall OLS reset to default settings"
+    echo "12. Firewall OLS block external access"
+    echo "13. OpenLiteSpeed - Admin Reset Password"
+    echo "0. Sair"
+    echo "================================"
+    read -p "Escolha uma opção: " opt
 
-        read -p "Escolhe uma opção [1-9]: " choice
+    case $opt in
+        1)  echo "CrowdSec status:" 
+            systemctl status crowdsec --no-pager -l | grep "Active:"
+            echo "CrowdSec Firewall Bouncer status:"
+            systemctl status crowdsec-firewall-bouncer --no-pager -l | grep "Active:"
+            echo "Decisions list:"
+            sudo cscli decisions list
+            ;;
+        2)  echo "CrowdSec Metrics:"
+            sudo cscli metrics
+            ;;
+        3)  echo "A reiniciar CrowdSec..."
+            sudo service crowdsec restart
+            ;;
+        4)  echo "OpenLiteSpeed status:"
+            if systemctl is-active --quiet lsws; then
+                echo "${GREEN}A correr${RESET}"
+            else
+                echo "${RED}Parado${RESET}"
+            fi
+            ;;
+        5)  echo "A reiniciar OpenLiteSpeed..."
+            sudo service lsws restart
+            ;;
+        6)  echo "A reiniciar Cloudflared..."
+            sudo service cloudflared restart
+            ;;
+        7)  echo "Firewall Status:"
+            sudo firewall-cmd --list-all
+            ;;
+        8)  echo "All IP addresses:"
+            hostname -I
+            curl -s ifconfig.me
+            ;;
+        9)  sudo nano /usr/local/lsws/admin/conf/admin_config.conf ;;
+        10) sudo nano /etc/cloudflared/config.yml ;;
+        11) echo "Reset firewall OLS para default (porta 7080 aberta para todos)..."
+            sudo firewall-cmd --permanent --remove-rich-rule='rule family="ipv4" source address="127.0.0.1" port port="7080" protocol="tcp" accept'
+            sudo firewall-cmd --permanent --add-port=7080/tcp
+            sudo firewall-cmd --reload
+            ;;
+        12) echo "Firewall OLS - bloquear acesso externo, apenas localhost..."
+            sudo firewall-cmd --permanent --remove-port=7080/tcp
+            sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="127.0.0.1" port port="7080" protocol="tcp" accept'
+            sudo firewall-cmd --reload
+            ;;
+        13) sudo /usr/local/lsws/admin/misc/admpass.sh ;;
+        0)  echo "Obrigado!"
+            exit 0
+            ;;
+        *)  echo "Opção inválida." ;;
+    esac
+done
 
-        case $choice in
-            1)
-                echo -e "\n${YELLOW}Estado do OpenLiteSpeed:${RESET}"
-                if systemctl is-active --quiet lsws; then
-                    echo -e "${GREEN}✅ OpenLiteSpeed running${RESET}"
-                else
-                    echo -e "${RED}❌ OpenLiteSpeed not running${RESET}"
-                fi
-                read -p "Pressiona Enter para voltar ao menu..."
-                ;;
-            2)
-                echo -e "\n${YELLOW}Estado do CrowdSec:${RESET}"
-                if systemctl is-active --quiet crowdsec; then
-                    echo -e "${GREEN}✅ CrowdSec running${RESET}"
-                else
-                    echo -e "${RED}❌ CrowdSec not running${RESET}"
-                fi
 
-                if systemctl is-active --quiet crowdsec-firewall-bouncer; then
-                    echo -e "${GREEN}✅ CrowdSec Firewall Bouncer running${RESET}"
-                else
-                    echo -e "${RED}❌ CrowdSec Firewall Bouncer not running${RESET}"
-                fi
 
-                echo -e "\n${YELLOW}Lista de decisões (cscli):${RESET}"
-                cscli decisions list
-                read -p "Pressiona Enter para voltar ao menu..."
-                ;;
-            3)
-                echo -e "\n${YELLOW}CrowdSec Metrics:${RESET}"
-                cscli metrics
-                read -p "Pressiona Enter para voltar ao menu..."
-                ;;
-            4)
-                echo -e "\n${YELLOW}Reiniciando CrowdSec...${RESET}"
-                sudo systemctl restart crowdsec
-                echo -e "${GREEN}✅ CrowdSec reiniciado${RESET}"
-                read -p "Pressiona Enter para voltar ao menu..."
-                ;;
-            5)
-                echo -e "\n${YELLOW}Estado do Cloudflared:${RESET}"
-                if systemctl is-active --quiet cloudflared; then
-                    echo -e "${GREEN}✅ Cloudflared running${RESET}"
-                else
-                    echo -e "${RED}❌ Cloudflared not running${RESET}"
-                fi
-                read -p "Pressiona Enter para voltar ao menu..."
-                ;;
-            6)
-                echo -e "\n${YELLOW}Reiniciando Cloudflared...${RESET}"
-                sudo service cloudflared restart
-                echo -e "${GREEN}✅ Cloudflared reiniciado${RESET}"
-                read -p "Pressiona Enter para voltar ao menu..."
-                ;;
-            7)
-                echo -e "\n${YELLOW}Abrindo configuração do OpenLiteSpeed Admin:${RESET}"
-                sudo nano /usr/local/lsws/admin/conf/admin_config.conf
-                ;;
-            8)
-                echo -e "\n${YELLOW}Abrindo configuração do Cloudflared:${RESET}"
-                sudo nano /etc/cloudflared/config.yml
-                ;;
-            9)
-                echo -e "${BLUE}Obrigado por usar OLS CONF!${RESET}"
-                exit 0
-                ;;
-            *)
-                echo -e "${RED}Opção inválida!${RESET}"
-                read -p "Pressiona Enter para voltar ao menu..."
-                ;;
-        esac
-    done
-}
 
-# ===============================
-# Executar
-# ===============================
-show_dashboard
-main_menu
+
